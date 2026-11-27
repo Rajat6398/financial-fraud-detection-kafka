@@ -1,0 +1,20 @@
+START HERE (Windows PowerShell)
+
+1) Open PowerShell inside this folder.
+2) Copy/paste these commands one at a time:
+
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+python -m src.train_model
+python -m src.init_db
+python -m pytest -q
+
+3) For Kafka streaming, follow the "Step 2 — Install and start Kafka" section in README.md.
+4) Keep Kafka broker running in one terminal.
+5) Run consumer in another terminal: python -m src.consumer
+6) Run producer in a third terminal: python -m src.producer
+7) View saved predictions: python -m src.show_results
+
+You do NOT need to write code to run the project. Copy/paste commands.
