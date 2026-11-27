@@ -5,12 +5,20 @@ import plotly.express as px
 import streamlit as st
 
 from src.config import DB_PATH
+from src.database import initialize_database
 
+
+# ---------- PAGE CONFIG ----------
 st.set_page_config(
     page_title="Financial Fraud Detection",
     page_icon="💳",
     layout="wide"
 )
+
+
+# ---------- DATABASE INITIALIZATION ----------
+initialize_database()
+
 
 # ---------- CUSTOM CSS ----------
 st.markdown("""
@@ -19,12 +27,14 @@ st.markdown("""
     background-color: #0e1117;
     color: white;
 }
+
 [data-testid="stMetric"] {
     background: #1c2333;
     padding: 18px;
     border-radius: 12px;
     border: 1px solid #30363d;
 }
+
 h1, h2, h3 {
     color: #ffffff;
 }
@@ -39,14 +49,20 @@ def load_data():
         with sqlite3.connect(DB_PATH) as conn:
             df = pd.read_sql_query(
                 """
-                SELECT transaction_id, transaction_type,
-                       amount, hour, fraud_probability,
-                       predicted_fraud, created_at
+                SELECT
+                    transaction_id,
+                    transaction_type,
+                    amount,
+                    hour,
+                    fraud_probability,
+                    predicted_fraud,
+                    created_at
                 FROM transaction_predictions
                 ORDER BY created_at DESC
                 """,
                 conn
             )
+
         return df
 
     except (sqlite3.Error, pd.errors.DatabaseError, ValueError) as e:
@@ -59,6 +75,7 @@ def load_data():
 def render_dashboard():
 
     st.title("💳 Financial Fraud Detection Dashboard")
+
     st.caption(
         "Real-time Kafka + Machine Learning Transaction Monitoring"
     )
@@ -70,23 +87,28 @@ def render_dashboard():
     df = load_data()
 
     if df.empty:
-        st.warning(
-            "No transactions found. "
-            "Start Kafka Producer and Consumer first."
+        st.info(
+            "Database is ready, but no transactions are available yet."
+        )
+        st.caption(
+            "The cloud database is separate from your local computer's database."
         )
         return
 
     # ---------- DATA VALIDATION ----------
     df["predicted_fraud"] = pd.to_numeric(
-        df["predicted_fraud"], errors="coerce"
+        df["predicted_fraud"],
+        errors="coerce"
     )
 
     df["amount"] = pd.to_numeric(
-        df["amount"], errors="coerce"
+        df["amount"],
+        errors="coerce"
     )
 
     df["fraud_probability"] = pd.to_numeric(
-        df["fraud_probability"], errors="coerce"
+        df["fraud_probability"],
+        errors="coerce"
     )
 
     invalid_rows = (
@@ -174,7 +196,8 @@ def render_dashboard():
         )
 
         st.plotly_chart(
-            fig, use_container_width=True
+            fig,
+            use_container_width=True
         )
 
     with right:
@@ -204,7 +227,8 @@ def render_dashboard():
         )
 
         st.plotly_chart(
-            fig2, use_container_width=True
+            fig2,
+            use_container_width=True
         )
 
     # ---------- FRAUD PROBABILITY ----------
@@ -231,7 +255,8 @@ def render_dashboard():
     )
 
     st.plotly_chart(
-        fig3, use_container_width=True
+        fig3,
+        use_container_width=True
     )
 
     # ---------- HIGH RISK ALERTS ----------
