@@ -20,6 +20,63 @@ st.set_page_config(
 initialize_database()
 
 
+# ---------- LOAD CLOUD SEED DATA ----------
+def load_seed_data():
+
+    seed_file = DB_PATH.parent / "cloud_seed.csv"
+
+    if not seed_file.exists():
+        return
+
+    try:
+        seed_df = pd.read_csv(seed_file)
+
+        required_columns = [
+            "transaction_id",
+            "transaction_type",
+            "amount",
+            "hour",
+            "fraud_probability",
+            "predicted_fraud",
+            "created_at"
+        ]
+
+        if not all(col in seed_df.columns for col in required_columns):
+            st.error("Cloud seed CSV has missing columns.")
+            return
+
+        seed_df = seed_df[required_columns].copy()
+
+        seed_df = seed_df.dropna(
+            subset=required_columns
+        )
+
+        with sqlite3.connect(DB_PATH) as conn:
+
+            conn.executemany(
+                """
+                INSERT OR IGNORE INTO transaction_predictions
+                (
+                    transaction_id,
+                    transaction_type,
+                    amount,
+                    hour,
+                    fraud_probability,
+                    predicted_fraud,
+                    created_at
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                """,
+                seed_df.itertuples(index=False, name=None)
+            )
+
+    except Exception as e:
+        st.error(f"Seed data loading error: {e}")
+
+
+load_seed_data()
+
+
 # ---------- CUSTOM CSS ----------
 st.markdown("""
 <style>
@@ -45,8 +102,10 @@ h1, h2, h3 {
 # ---------- DATABASE ----------
 @st.cache_data(ttl=3)
 def load_data():
+
     try:
         with sqlite3.connect(DB_PATH) as conn:
+
             df = pd.read_sql_query(
                 """
                 SELECT
@@ -87,12 +146,7 @@ def render_dashboard():
     df = load_data()
 
     if df.empty:
-        st.info(
-            "Database is ready, but no transactions are available yet."
-        )
-        st.caption(
-            "The cloud database is separate from your local computer's database."
-        )
+        st.info("No transactions available.")
         return
 
     # ---------- DATA VALIDATION ----------
@@ -170,6 +224,7 @@ def render_dashboard():
     left, right = st.columns(2)
 
     with left:
+
         st.subheader("Fraud vs Legitimate")
 
         pie_data = pd.DataFrame({
@@ -201,6 +256,7 @@ def render_dashboard():
         )
 
     with right:
+
         st.subheader("Transaction Amount Analysis")
 
         amount_data = (
@@ -267,6 +323,7 @@ def render_dashboard():
     ]
 
     if not high_risk.empty:
+
         st.dataframe(
             high_risk[
                 [
@@ -280,7 +337,9 @@ def render_dashboard():
             use_container_width=True,
             hide_index=True
         )
+
     else:
+
         st.success(
             "No transactions with fraud probability >= 70%."
         )
@@ -291,12 +350,14 @@ def render_dashboard():
     col1, col2 = st.columns(2)
 
     with col1:
+
         status_filter = st.selectbox(
             "Filter by Status",
             ["All", "Fraud", "Legitimate"]
         )
 
     with col2:
+
         search = st.text_input(
             "Search Transaction ID"
         )
@@ -304,11 +365,13 @@ def render_dashboard():
     filtered = df.copy()
 
     if status_filter != "All":
+
         filtered = filtered[
             filtered["Status"] == status_filter
         ]
 
     if search:
+
         filtered = filtered[
             filtered["transaction_id"]
             .astype(str)
